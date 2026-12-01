@@ -1,0 +1,25 @@
+# D1 — Model A: U-Net trained from scratch (baseline)
+name: d1_unet
+seed: 0                      # overridden from CLI: --seed 0|1|2
+
+model:
+  name: unet
+  in_channels: 1
+
+data:
+  norm: train                # mean/std from splits/train.txt only
+  augment: true
+  train_fraction: 1.0        # D5 uses 0.25 / 0.5
+
+loss: bce_dice               # D3 ablation: bce
+
+optim:
+  lr: 0.001
+  weight_decay: 0.0001
+
+train:
+  batch_size: 8
+  epochs: 100
+  patience: 15               # early stopping on val Dice
+  amp: true                  # only active on CUDA
+  num_workers: 2

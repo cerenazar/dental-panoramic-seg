@@ -1,0 +1,10 @@
+{
+  "mean": 0.34171467903864805,
+  "std": 0.2127165634725643,
+  "n_images": 411,
+  "size": [
+    256,
+    512
+  ],
+  "note": "computed on splits/train.txt only"
+}

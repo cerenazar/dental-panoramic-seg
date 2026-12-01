@@ -1,0 +1,11 @@
+26	duplicate_of_25
+51	duplicate_of_50
+86	duplicate_of_85
+93	duplicate_of_92
+178	unlabeled
+223	duplicate_of_222
+250	duplicate_of_249
+300	unlabeled
+379	duplicate_of_357
+404	duplicate_of_403
+586	unlabeled

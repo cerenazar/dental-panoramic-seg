@@ -41,7 +41,9 @@ Süre: 4 hafta. Değerlendirmede en yüksek skor değil, **sızıntısız deney 
 
 ## Deney protokolü
 
-- **Bölme:** %70 / %15 / %15 (≈416 / 89 / 90), tohum 42 ile bir kez yapılır, `splits/{train,val,test}.txt` olarak repoya kaydedilir. Bütün deneyler aynı bölmeyi kullanır.
+- **Bölme:** %70 / %15 / %15 (411 / 88 / 88), tohum 42 ile bir kez yapılır, `splits/{train,val,test}.txt` olarak repoya kaydedilir. Bütün deneyler aynı bölmeyi kullanır.
+- **Mükerrerler (karar, 2026-12-01):** 8 mükerrer çift bulundu (7'si aynı çekimin farklı kontrastlı kopyası, 1'i aynı gün tekrar çekim). Her çiftten küçük numaralı tutulur, diğeri çıkarılır → 598 − 3 etiketsiz − 8 mükerrer = **587**. Gerekçe: Wilcoxon için bağımsız örnek varsayımı. Liste: `splits/excluded.txt`.
+- **Etiketleyici tutarlılığı:** Mükerrer çiftlerin maskeleri arasında Dice ≈ 0,89–0,92 → model başarısı için pratik tavan; raporda tartışılacak.
 - **Girdi:** 256×512 (yükseklik × genişlik), tek kanal. Model B için kanal 3'e kopyalanır.
 - **Ön işleme:** görüntü bilineer, maske en yakın komşu ile yeniden boyutlandırılır. Model A: eğitim kümesi ortalama/std ile normalizasyon. Model B: ImageNet ortalama/std.
 - **Veri artırma (yalnızca eğitim):** yatay çevirme, ±10° döndürme, ±%10 ölçekleme, parlaklık/kontrast. Görüntü ve maskeye aynı geometrik dönüşüm uygulanır.
