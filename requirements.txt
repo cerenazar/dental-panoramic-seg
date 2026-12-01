@@ -1,0 +1,17 @@
+# Core deep learning (models + training loop are written by us)
+torch>=2.1          # tensors, autograd, nn modules, AMP
+torchvision>=0.16   # ONLY used for resnet34(weights=IMAGENET1K_V1) backbone
+
+# Numerics & image I/O
+numpy>=1.24
+pillow>=10.0        # read JPG images / PNG masks
+scipy>=1.10         # distance transforms for HD95 metric
+scikit-image>=0.21  # Otsu threshold (baseline) + resize helpers
+
+# Config, logging, progress
+pyyaml>=6.0         # one YAML config per experiment
+pandas>=2.0         # results/metrics.csv handling
+tqdm>=4.65          # training progress bars
+
+# Plots & analysis
+matplotlib>=3.7     # qualitative figures, Grad-CAM overlays
