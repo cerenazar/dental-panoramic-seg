@@ -37,7 +37,7 @@ def introduction(r):
         "sıfırdan eğitime göre ne kadar fayda sağlar? İkincisi, ön eğitimli kodlayıcının ne kadarı dondurulmalıdır? "
         "Yanıt için iki model aynı koşullarda karşılaştırılmıştır:")
     r.bullets(["**Model A:** sıfırdan yazılıp eğitilen U-Net (7,76 milyon parametre).",
-               "**Model B:** kodlayıcısı ResNet-34 [@resnet] olan, kod çözücüsü elle yazılan U-Net (24,35 milyon parametre)."])
+               "**Model B:** kodlayıcısı ResNet-34 [@resnet] olan, kod çözücüsü bu projede yazılan U-Net (24,35 milyon parametre)."])
 
 
 def data(r, figures):
@@ -76,7 +76,7 @@ def method(r, figures):
         "bilgisini geri taşır. Çıkış, 1×1 evrişimle üretilen tek kanallı logit haritasıdır.")
     r.p("**Model B**'de kodlayıcının yerini torchvision'ın ResNet-34'ü alır (21,28 milyon parametre). Atlamalı bağlantılar "
         "`conv1`, `layer1`, `layer2` ve `layer3` çıkışlarından gelir; `layer4` darboğazdır. Beş bloklu kod çözücü (3,06 milyon parametre) "
-        "Model A'daki yapı taşlarıyla elle yazılmıştır. Dondurma üç düzeydedir: hiç, kısmi (`conv1`, `bn1`, `layer1`) ve tam "
+        "Model A'daki yapı taşlarıyla bu projede yazılmıştır. Dondurma üç düzeydedir: hiç, kısmi (`conv1`, `bn1`, `layer1`) ve tam "
         "(bütün kodlayıcı). Donuk katmanlarda toplu normalizasyon değerlendirme kipinde tutulur; aksi hâlde ağırlıklar "
         "sabitken istatistikler değişmeyi sürdürürdü.")
     r.figure(figures / "models.png", "İki modelin yapısı. Kutularda filtre sayısı ve çözünürlük yazar; soldaki sütun kodlayıcı, sağdaki kod çözücüdür.", 15.8)
@@ -148,5 +148,5 @@ def protocol(r, fmt_hw):
         "Diğer bütün karşılaştırmalar keşif amaçlıdır ve p değerleri Holm yöntemiyle düzeltilmiştir. Farkların güven "
         "aralıkları görüntüler üzerinden 10.000 önyükleme örneğiyle hesaplanmıştır.")
     r.p(f"**Donanım ve yazılım.** Eğitimler Google Colab'da {fmt_hw} ile çalıştırılmıştır. Mimari, kayıp fonksiyonları, ölçütler ve "
-        "eğitim döngüsü PyTorch [@torch] ile elle yazılmış, hazır segmentasyon kütüphanesi kullanılmamıştır. Hazır alınan tek "
+        "eğitim döngüsü PyTorch [@torch] ile bu projede yazılmış, hazır segmentasyon kütüphanesi kullanılmamıştır. Hazır alınan tek "
         "model bileşeni torchvision'ın ResNet-34 kodlayıcısı ve ImageNet ağırlıklarıdır.")
