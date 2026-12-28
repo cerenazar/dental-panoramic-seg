@@ -6,6 +6,8 @@ Usage:
     python src/train.py --config configs/d1_unet.yaml --seed 0
     python src/train.py --config configs/d1_unet.yaml --overfit-batch       # debug: memorize 1 batch
     python src/train.py --config configs/d1_unet.yaml --smoke               # 2 epochs on a tiny subset
+
+If a session dies, rerun the same command: it resumes from last.pt. Finished runs are skipped.
 """
 from __future__ import annotations
 
@@ -13,6 +15,8 @@ import argparse
 import copy
 import csv
 import json
+import os
+import random
 import sys
 import time
 from pathlib import Path
@@ -31,6 +35,7 @@ from transforms import PairedAugment  # noqa: E402
 from utils import collect_env_info, get_device, make_generator, seed_worker, set_seed  # noqa: E402
 
 SPLIT_SEED = 42  # fixed: train_fraction subsets must not change with the training seed
+SAVE_EVERY = 5   # epochs between resumable checkpoints (limits Drive traffic)
 
 
 # --------------------------------------------------------------------------- #
@@ -63,6 +68,30 @@ def subset_train(ids: list[str], fraction: float) -> list[str]:
     rng = np.random.default_rng(SPLIT_SEED)
     k = max(1, round(len(ids) * fraction))
     return sorted(rng.choice(ids, size=k, replace=False).tolist(), key=int)
+
+
+# --------------------------------------------------------------------------- #
+# Resumable checkpoints
+# --------------------------------------------------------------------------- #
+def atomic_save(obj: dict, path: Path) -> None:
+    """Write to a temp file first, so a killed session cannot leave a half-written checkpoint."""
+    tmp = path.with_suffix(".tmp")
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
+
+
+def get_rng_state(loader_gen: torch.Generator) -> dict:
+    return {"python": random.getstate(), "numpy": np.random.get_state(), "torch": torch.get_rng_state(),
+            "cuda": torch.cuda.get_rng_state_all(), "loader": loader_gen.get_state()}
+
+
+def set_rng_state(state: dict, loader_gen: torch.Generator) -> None:
+    random.setstate(state["python"])
+    np.random.set_state(state["numpy"])
+    torch.set_rng_state(state["torch"])
+    if torch.cuda.is_available() and state["cuda"]:
+        torch.cuda.set_rng_state_all(state["cuda"])
+    loader_gen.set_state(state["loader"])
 
 
 # --------------------------------------------------------------------------- #
@@ -153,17 +182,27 @@ def fit(cfg: dict, out_root: Path, smoke: bool = False) -> dict:
         train_ids, val_ids = train_ids[:16], val_ids[:8]
         cfg["train"]["epochs"], cfg["train"]["num_workers"] = 2, 0
 
-    run_dir = out_root / f"{cfg['name']}_s{seed}"
+    # Smoke runs get their own folder, so they can never be mistaken for a finished real run
+    run_dir = out_root / f"{cfg['name']}_s{seed}{'_smoke' if smoke else ''}"
     run_dir.mkdir(parents=True, exist_ok=True)
-    (run_dir / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
-    (run_dir / "env.txt").write_text("\n".join(collect_env_info().as_lines()) + "\n")
+    cfg_path, last_path, summary_path = run_dir / "config.yaml", run_dir / "last.pt", run_dir / "summary.json"
+    has_progress = not smoke and (last_path.exists() or summary_path.exists())
+    if has_progress and yaml.safe_load(cfg_path.read_text()) != cfg:
+        raise SystemExit(f"{run_dir} was started with a different config. Rename or remove it first.")
+    if has_progress and summary_path.exists():
+        print(f"Run {run_dir.name} is already finished, skipping")
+        return json.loads(summary_path.read_text())
+    cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False))
+    with (run_dir / "env.txt").open("a" if has_progress else "w") as f:  # a resumed run may get another GPU
+        f.write("\n".join(collect_env_info().as_lines()) + "\n\n")
 
     train_ds, val_ds = make_datasets(cfg, train_ids, val_ids, augment=bool(cfg["data"]["augment"]))
     nw = int(cfg["train"]["num_workers"])
+    loader_gen = make_generator(seed)
+    # Train workers restart every epoch: their seeds then depend only on loader_gen, so resuming is exact
     train_loader = DataLoader(train_ds, batch_size=cfg["train"]["batch_size"], shuffle=True,
-                              num_workers=nw, worker_init_fn=seed_worker, generator=make_generator(seed),
-                              pin_memory=device.type == "cuda", drop_last=True,
-                              persistent_workers=nw > 0)
+                              num_workers=nw, worker_init_fn=seed_worker, generator=loader_gen,
+                              pin_memory=device.type == "cuda", drop_last=True)
     val_loader = DataLoader(val_ds, batch_size=cfg["train"]["batch_size"], shuffle=False,
                             num_workers=nw, pin_memory=device.type == "cuda", persistent_workers=nw > 0)
 
@@ -179,12 +218,28 @@ def fit(cfg: dict, out_root: Path, smoke: bool = False) -> dict:
 
     log_path = run_dir / "metrics.csv"
     fields = ["epoch", "lr", "train_loss", "val_loss", "val_dice", "val_iou", "val_pixel_acc", "time_s", "best"]
+    best_dice, best_epoch, bad_epochs, last_epoch, old_rows = -1.0, 0, 0, 0, []
+    best_ckpt = None
+    if has_progress:
+        state = torch.load(last_path, map_location="cpu", weights_only=False)
+        model.load_state_dict(state["model"])
+        optimizer.load_state_dict(state["optimizer"])
+        scheduler.load_state_dict(state["scheduler"])
+        scaler.load_state_dict(state["scaler"])
+        last_epoch, bad_epochs, best_ckpt = state["epoch"], state["bad_epochs"], state["best"]
+        best_dice, best_epoch = best_ckpt["val_dice"], best_ckpt["epoch"]
+        atomic_save(best_ckpt, run_dir / "best.pt")  # drop a best.pt from epochs that will be redone
+        with log_path.open(newline="") as f:
+            old_rows = [r for r in csv.DictReader(f) if int(r["epoch"]) <= last_epoch]
+        set_rng_state(state["rng"], loader_gen)
+        print(f"Resuming after epoch {last_epoch} (best Dice {best_dice:.4f} at epoch {best_epoch})")
     with log_path.open("w", newline="") as f:
-        csv.DictWriter(f, fieldnames=fields).writeheader()
+        w = csv.DictWriter(f, fieldnames=fields); w.writeheader(); w.writerows(old_rows)
 
-    best_dice, best_epoch, bad_epochs = -1.0, 0, 0
     patience = int(cfg["train"]["patience"])
-    for epoch in range(1, epochs + 1):
+    for epoch in range(last_epoch + 1, epochs + 1):
+        if bad_epochs >= patience:  # resumed after stopping, before the final validation
+            break
         t0 = time.perf_counter()
         lr = optimizer.param_groups[0]["lr"]
         train_loss = train_one_epoch(model, train_loader, loss_fn, optimizer, scaler, device, use_amp)
@@ -194,8 +249,9 @@ def fit(cfg: dict, out_root: Path, smoke: bool = False) -> dict:
         improved = val["dice"] > best_dice
         if improved:
             best_dice, best_epoch, bad_epochs = val["dice"], epoch, 0
-            torch.save({"model": model.state_dict(), "epoch": epoch, "val_dice": best_dice, "config": cfg},
-                       run_dir / "best.pt")
+            best_ckpt = {"model": {k: v.detach().cpu().clone() for k, v in model.state_dict().items()},
+                         "epoch": epoch, "val_dice": best_dice, "config": cfg}
+            atomic_save(best_ckpt, run_dir / "best.pt")
         else:
             bad_epochs += 1
 
@@ -207,7 +263,13 @@ def fit(cfg: dict, out_root: Path, smoke: bool = False) -> dict:
         print(f"ep {epoch:3d} | lr {lr:.2e} | train {train_loss:.4f} | val {val['loss']:.4f} | "
               f"Dice {val['dice']:.4f} | IoU {val['iou']:.4f} | {row['time_s']:.0f}s {'*' if improved else ''}")
 
-        if bad_epochs >= patience:
+        last_epoch = epoch
+        stop = bad_epochs >= patience
+        if epoch % SAVE_EVERY == 0 or stop or epoch == epochs:
+            atomic_save({"model": model.state_dict(), "optimizer": optimizer.state_dict(),
+                         "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(), "epoch": epoch,
+                         "bad_epochs": bad_epochs, "best": best_ckpt, "rng": get_rng_state(loader_gen)}, last_path)
+        if stop:
             print(f"Early stopping: no val Dice improvement for {patience} epochs")
             break
 
@@ -218,9 +280,10 @@ def fit(cfg: dict, out_root: Path, smoke: bool = False) -> dict:
     with (run_dir / "val_per_image.csv").open("w", newline="") as f:
         w = csv.writer(f); keys = list(final["per_image"].keys()); w.writerow(keys)
         w.writerows(zip(*[final["per_image"][k] for k in keys]))
-    summary = {"run": run_dir.name, "best_epoch": best_epoch, "epochs_run": epoch,
+    summary = {"run": run_dir.name, "best_epoch": best_epoch, "epochs_run": last_epoch,
                **{f"val_{k}": v for k, v in final["summary"].items()}}
-    (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+    summary_path.write_text(json.dumps(summary, indent=2))
+    last_path.unlink(missing_ok=True)  # only needed for resuming
     print(f"Best epoch {best_epoch} | val Dice {summary['val_dice']:.4f} | IoU {summary['val_iou']:.4f} | "
           f"HD95 {summary['val_hd95']:.2f} px -> {run_dir}")
     return summary
