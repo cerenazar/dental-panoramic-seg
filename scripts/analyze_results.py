@@ -82,7 +82,7 @@ def style(ax, grid_axis: str) -> None:
 
 def fig_configs(per_seed: pd.DataFrame, split_tr: str, out: Path) -> None:
     configs = [c for c in NAMES if c in set(per_seed.config)]
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.9), sharey=True, constrained_layout=True)
+    fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.9), sharey=True, constrained_layout=True)
     for ax, (metric, title) in zip(axes, [("dice", "Dice (yüksek daha iyi)"), ("hd95", "HD95, piksel (düşük daha iyi)")]):
         for y, c in enumerate(configs):
             v = per_seed.loc[per_seed.config == c, metric]

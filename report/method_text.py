@@ -52,8 +52,9 @@ def data(r, figures):
     r.p("Üç görüntü etiketsiz olduğu için çıkarılmıştır. Mükerrer taramasında sekiz çift bulunmuştur: yedisi aynı çekimin "
         "farklı kontrastlı kopyası, biri aynı gün yinelenmiş bir çekimdir. Çiftin iki üyesi farklı kümelere düşseydi "
         "eğitim görüntüsü testte yeniden görülürdü. Bu yüzden her çiftten yalnızca biri tutulmuş, geriye 587 görüntü kalmıştır.")
-    r.p("Mükerrer çiftler ayrı ayrı etiketlendiğinden beklenmedik bir ölçüm de sağlar: aynı röntgenin iki maskesi "
-        "arasındaki Dice yaklaşık 0,89–0,92'dir. Etiketleme bu kadar değişkense bir modelin bu aralığın çok üstüne "
+    r.p("Mükerrerlerin maskeleri birbirinden farklı olduğundan bu çiftler beklenmedik bir ölçüm de sağlar. Aynı çekime ait yedi çiftte iki maske "
+        "arasındaki Dice 0,89–0,92, ortalama 0,91'dir; dosyası birebir aynı olan çiftte bile 0,90'dır. (Yeniden çekilen çiftte çene konumu "
+        "değiştiğinden ölçüm anlamlı değildir.) Etiketleme bu kadar değişkense bir modelin bu aralığın çok üstüne "
         "çıkması beklenmez. Bu değer, sonuçlar yorumlanırken kaba bir tavan olarak kullanılmıştır.")
     r.p("Görüntüler 42 tohumuyla bir kez bölünmüştür: 411 eğitim, 88 doğrulama, 88 test. Listeler depodadır ve bütün "
         "deneyler aynı bölmeyi kullanır. Veri setinde hasta kimliği yoktur; her görüntü ayrı bir hasta sayılmıştır.")
@@ -66,7 +67,7 @@ def data(r, figures):
         "parlaklık/kontrast değişimi. Geometrik dönüşüm görüntüyle maskeye aynı matrisle uygulanır.")
 
 
-def method(r):
+def method(r, figures):
     r.h1("3. Yöntem")
     r.h2("3.1 Modeller")
     r.p("**Model A** dört kodlayıcı seviyesinden (32-64-128-256 filtre) ve 512 filtreli bir darboğazdan oluşur. Her seviyede iki "
@@ -78,6 +79,7 @@ def method(r):
         "Model A'daki yapı taşlarıyla elle yazılmıştır. Dondurma üç düzeydedir: hiç, kısmi (`conv1`, `bn1`, `layer1`) ve tam "
         "(bütün kodlayıcı). Donuk katmanlarda toplu normalizasyon değerlendirme kipinde tutulur; aksi hâlde ağırlıklar "
         "sabitken istatistikler değişmeyi sürdürürdü.")
+    r.figure(figures / "models.png", "İki modelin yapısı. Kutularda filtre sayısı ve çözünürlük yazar; soldaki sütun kodlayıcı, sağdaki kod çözücüdür.", 15.8)
     r.p("Öğrenmesiz alt sınır olarak her görüntüye ayrı Otsu eşiklemesi [@otsu] uygulanmış, eşiğin üstündeki pikseller diş sayılmıştır.")
 
     r.h2("3.2 Kayıp fonksiyonu")
