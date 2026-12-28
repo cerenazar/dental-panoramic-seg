@@ -21,6 +21,8 @@ AI help was used, to be declared in the final report.
 | `src/baseline_otsu.py`, `src/evaluate.py` | Written with Claude Code | Otsu baseline, seed summaries, one-time test evaluation, Wilcoxon |
 | `src/gradcam.py` | Written with Claude Code | Grad-CAM for segmentation + energy ratios |
 | `scripts/run_experiments.py` | Written with Claude Code | Runs D1-D4 in order, derives D3/D4 configs from the D1 winner |
+| `scripts/analyze_results.py` | Written with Claude Code | Report figures, bootstrap intervals, exploratory comparisons (Holm) |
+| `report/` (code and text) | Written with Claude Code | Final report and slides: text, derivations, layout |
 | `notebooks/colab_runner.ipynb` | Written with Claude Code | Runs configs only: Kaggle download, integrity check, training |
 
 _Updated as the project progresses._
