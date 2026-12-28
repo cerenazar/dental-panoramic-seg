@@ -1,0 +1,19 @@
+name: d5_unet_50
+seed: 0
+model:
+  name: unet
+  in_channels: 1
+data:
+  norm: train
+  augment: true
+  train_fraction: 0.5
+loss: bce_dice
+optim:
+  lr: 0.001
+  weight_decay: 0.0001
+train:
+  batch_size: 8
+  epochs: 100
+  patience: 15
+  amp: true
+  num_workers: 2

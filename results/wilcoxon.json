@@ -1,0 +1,10 @@
+{
+  "a": "d1_unet",
+  "b": "d1_resunet_imagenet",
+  "n_images": 88,
+  "mean_diff_b_minus_a": -0.0020548678708798914,
+  "median_diff_b_minus_a": -0.0018637776374816895,
+  "b_better_on": 28,
+  "statistic": 1062.0,
+  "p_value": 0.0001929084287706641
+}
