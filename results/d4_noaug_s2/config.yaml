@@ -1,0 +1,19 @@
+name: d4_noaug
+seed: 2
+model:
+  name: unet
+  in_channels: 1
+data:
+  norm: train
+  augment: false
+  train_fraction: 1.0
+loss: bce_dice
+optim:
+  lr: 0.001
+  weight_decay: 0.0001
+train:
+  batch_size: 8
+  epochs: 100
+  patience: 15
+  amp: true
+  num_workers: 2

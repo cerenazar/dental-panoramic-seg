@@ -1,0 +1,10 @@
+{
+  "run": "d2_resunet_partial_s0",
+  "best_epoch": 26,
+  "epochs_run": 41,
+  "val_loss": 0.17969966612078928,
+  "val_dice": 0.9110418524254452,
+  "val_iou": 0.8373097547075965,
+  "val_pixel_acc": 0.9739662517200817,
+  "val_hd95": 5.6172887013953074
+}

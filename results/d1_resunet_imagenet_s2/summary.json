@@ -1,0 +1,10 @@
+{
+  "run": "d1_resunet_imagenet_s2",
+  "best_epoch": 12,
+  "epochs_run": 27,
+  "val_loss": 0.19968517937443472,
+  "val_dice": 0.9111648750576106,
+  "val_iou": 0.8374933424321088,
+  "val_pixel_acc": 0.9737698815085671,
+  "val_hd95": 6.056555820369877
+}

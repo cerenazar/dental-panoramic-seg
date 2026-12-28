@@ -32,6 +32,8 @@ MODEL_A = "d1_unet"
 D1 = (MODEL_A, "d1_resunet_random", "d1_resunet_imagenet")
 D2 = ("d2_resunet_partial", "d2_resunet_full")
 ABLATIONS = ("d3_bce", "d4_noaug")
+D5 = ("d5_unet_25", "d5_resunet_25", "d5_unet_50", "d5_resunet_50")
+ALL = D1 + D2 + ABLATIONS + D5
 MODEL_B = D1[1:] + D2
 METRICS = ["dice", "iou", "hd95", "pixel_acc"]
 
@@ -105,7 +107,7 @@ def final_test(results: Path) -> None:
     out = results / "test_per_image.csv"
     if out.exists():
         raise SystemExit(f"{out} exists: the test split has already been used. It is evaluated only once.")
-    configs = D1 + D2 + ABLATIONS
+    configs = ALL
     missing = [f"{c}_s{s}" for c in configs for s in SEEDS if not (results / f"{c}_s{s}" / "summary.json").exists()]
     if missing:
         raise SystemExit(f"--final needs every planned run first. Missing: {missing}")
@@ -137,7 +139,7 @@ if __name__ == "__main__":
     if args.final:
         final_test(args.results_dir)
     else:
-        v = val_scores(args.results_dir, D1 + D2 + ABLATIONS)
+        v = val_scores(args.results_dir, ALL)
         if v.empty:
             raise SystemExit("no finished runs yet")
         table = summarize(v)

@@ -1,0 +1,10 @@
+{
+  "run": "d1_resunet_random_s1",
+  "best_epoch": 52,
+  "epochs_run": 67,
+  "val_loss": 0.17579036409204657,
+  "val_dice": 0.9106196693398736,
+  "val_iou": 0.836478744040836,
+  "val_pixel_acc": 0.9734891544688832,
+  "val_hd95": 6.02999079837395
+}
