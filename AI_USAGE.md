@@ -16,6 +16,7 @@ AI help was used, to be declared in the final report.
 | `src/losses.py` | Written with Claude Code | Hand-written stable BCE, soft Dice, BCE+Dice + unit tests |
 | `src/metrics.py` | Written with Claude Code | Per-image Dice/IoU/HD95 + hand-computed and brute-force tests |
 | `src/train.py`, `src/models/__init__.py`, `configs/d1_unet.yaml` | Written with Claude Code | Training loop, early stopping, overfit-one-batch + smoke modes |
+| `src/visualize.py` | Written with Claude Code | Learning curves + validation prediction overlays |
 | `notebooks/colab_runner.ipynb` | Written with Claude Code | Runs configs only: Kaggle download, integrity check, training |
 
 _Updated as the project progresses._
