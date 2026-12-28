@@ -18,9 +18,9 @@ import torch  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).parent))
-from dataset import TeethDataset, compute_train_stats, load_pair, read_split  # noqa: E402
+from dataset import load_pair, read_split  # noqa: E402
+from evaluate import load_run, make_eval_dataset  # noqa: E402
 from metrics import binarize  # noqa: E402
-from models import build_model  # noqa: E402
 from utils import get_device  # noqa: E402
 
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"  # colorblind-safe trio
@@ -67,12 +67,9 @@ def plot_predictions(run_dir: Path, k: int = 2) -> Path:
     picks += [("middle", r) for r in scores.iloc[mid:mid + k].itertuples()]
     picks += [("worst", r) for r in scores.tail(k).itertuples()]
 
-    ckpt = torch.load(run_dir / "best.pt", map_location="cpu", weights_only=False)
-    device, norm = get_device(), ckpt["config"]["data"]["norm"]
-    model = build_model(ckpt["config"]["model"])
-    model.load_state_dict(ckpt["model"]); model.to(device).eval()
-    mean, std = compute_train_stats(read_split("train")) if norm == "train" else (None, None)
-    ds = TeethDataset([r.id for _, r in picks], norm=norm, mean=mean, std=std)
+    device = get_device()
+    model, cfg = load_run(run_dir, device)
+    ds = make_eval_dataset(cfg, [r.id for _, r in picks])
 
     fig, axes = plt.subplots(len(picks), 4, figsize=(16, 2.25 * len(picks)), constrained_layout=True)
     for col, title in enumerate(["X-ray", "Ground truth", "Prediction", "Comparison"]):

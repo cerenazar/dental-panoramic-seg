@@ -17,6 +17,10 @@ AI help was used, to be declared in the final report.
 | `src/metrics.py` | Written with Claude Code | Per-image Dice/IoU/HD95 + hand-computed and brute-force tests |
 | `src/train.py`, `src/models/__init__.py`, `configs/d1_unet.yaml` | Written with Claude Code | Training loop, early stopping, overfit-one-batch + smoke modes |
 | `src/visualize.py` | Written with Claude Code | Learning curves + validation prediction overlays |
+| `src/models/resnet_unet.py`, `configs/d1_resunet_*.yaml`, `configs/d2_*.yaml` | Written with Claude Code | Model B: torchvision ResNet-34 encoder, hand-written decoder, freezing + smoke test |
+| `src/baseline_otsu.py`, `src/evaluate.py` | Written with Claude Code | Otsu baseline, seed summaries, one-time test evaluation, Wilcoxon |
+| `src/gradcam.py` | Written with Claude Code | Grad-CAM for segmentation + energy ratios |
+| `scripts/run_experiments.py` | Written with Claude Code | Runs D1-D4 in order, derives D3/D4 configs from the D1 winner |
 | `notebooks/colab_runner.ipynb` | Written with Claude Code | Runs configs only: Kaggle download, integrity check, training |
 
 _Updated as the project progresses._

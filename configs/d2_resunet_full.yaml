@@ -1,0 +1,27 @@
+# D2 — Model B, ImageNet encoder, whole encoder frozen (encoder_lr unused)
+name: d2_resunet_full
+seed: 0                      # overridden from CLI: --seed 0|1|2
+
+model:
+  name: resnet_unet
+  pretrained: true
+  freeze: full
+
+data:
+  norm: imagenet             # channel copied to 3, ImageNet mean/std
+  augment: true
+  train_fraction: 1.0
+
+loss: bce_dice
+
+optim:
+  lr: 0.001
+  encoder_lr: 0.0001
+  weight_decay: 0.0001
+
+train:
+  batch_size: 8
+  epochs: 100
+  patience: 15               # early stopping on val Dice
+  amp: true
+  num_workers: 2
